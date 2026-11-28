@@ -1,0 +1,15 @@
+{% extends 'base.html' %}{% block title %}学习路径{% endblock %}
+{% block content %}
+<section class="hero">
+  <div class="hero-copy"><div class="eyebrow"><span class="status-dot"></span> 安全学习，从本地实验开始</div><h1>理解漏洞。<br><span>练习修复。</span></h1><p>在隔离、可控的本地靶场中了解常见 Web 风险。每个实验都从原理出发，带你验证问题并比较修复效果。</p>
+    <div class="hero-actions">{% if current_user %}<a class="button" href="{{ url_for('main.dashboard') }}">继续我的学习 <span>↗</span></a>{% else %}<a class="button" href="{{ url_for('auth.register') }}">开始学习 <span>↗</span></a><a class="button button-quiet" href="#labs">浏览实验</a>{% endif %}</div>
+    <div class="hero-meta"><span>◉ &nbsp;仅本地模拟</span><span>⌁ &nbsp;5 个实战主题</span><span>▣ &nbsp;含修复对比</span></div>
+  </div>
+  <div class="hero-visual" aria-label="代码安全抽象插画"><div class="orbit orbit-one"></div><div class="orbit orbit-two"></div><div class="shield"><div class="shield-inner">✓</div></div><div class="float-card card-code"><span class="code-dot"></span><code>input → validate → query</code></div><div class="float-card card-safe"><span>●</span> sandbox active</div><div class="visual-label">SECURE BY DESIGN <b>01 / 05</b></div></div>
+</section>
+<section class="section" id="labs">
+  <div class="section-heading"><div><div class="eyebrow">PRACTICE MODULES</div><h2>选择一个实验主题</h2></div><a class="quiet-link" href="{{ url_for('main.dashboard') if current_user else url_for('auth.register') }}">{% if current_user %}查看学习进度{% else %}创建账号以保存进度{% endif %} <span>→</span></a></div>
+  <div class="lab-grid">{% for slug, lab in labs.items() %}<article class="lab-card"><div class="lab-card-top"><span class="lab-icon">{{ lab.icon }}</span><span class="level">{{ lab.level }}</span></div><h3>{{ lab.title }}{% if slug in completions %}<span class="done-mark">✓</span>{% endif %}</h3><p>{{ lab.summary }}</p><a class="card-link" href="{{ url_for('labs.lab', slug=slug) if current_user else url_for('auth.login') }}">进入实验 <span>↗</span></a></article>{% endfor %}</div>
+</section>
+<section class="callout"><div class="callout-icon">⌘</div><div><h3>每次练习都从安全边界内开始</h3><p>实验数据来自本地 SQLite。模拟的攻击输入不会被发往其他网站或服务。</p></div><a href="{{ url_for('main.report') if current_user else url_for('auth.register') }}">{% if current_user %}查看我的报告{% else %}加入学习{% endif %} →</a></section>
+{% endblock %}

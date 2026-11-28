@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#f5f7f3">
+  <title>{% block title %}WebSecLab{% endblock %} · WebSecLab</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+  {% if request.endpoint == 'labs.sqli_lab' %}<link rel="stylesheet" href="{{ url_for('static', filename='sqli.css') }}">{% endif %}
+  <script defer src="{{ url_for('static', filename='app.js') }}"></script>
+</head>
+<body>
+  <header class="topbar">
+    <a class="brand" href="{{ url_for('main.index') }}"><span class="brand-mark">W</span><span>WebSec<span class="brand-light">Lab</span><small>LOCAL SECURITY WORKSHOP</small></span></a>
+    <nav aria-label="主导航">
+      <a href="{{ url_for('main.index') }}">学习路径</a>
+      {% if current_user %}<a href="{{ url_for('main.dashboard') }}">我的进度</a><a href="{{ url_for('main.report') }}">学习报告</a>{% endif %}
+      {% if current_user and current_user['role'] == 'admin' %}<a href="{{ url_for('auth.admin') }}">管理</a>{% endif %}
+    </nav>
+    <div class="nav-account">
+      {% if current_user %}
+        <span class="user-chip"><span class="avatar">{{ current_user['username'][0]|upper }}</span>{{ current_user['username'] }}</span>
+        <form action="{{ url_for('auth.logout') }}" method="post" class="inline-form"><input type="hidden" name="csrf_token" value="{{ csrf_token }}"><button class="text-button">退出</button></form>
+      {% else %}<a class="text-button" href="{{ url_for('auth.login') }}">登录</a><a class="button button-small" href="{{ url_for('auth.register') }}">创建账号</a>{% endif %}
+    </div>
+  </header>
+  <main>
+    {% with messages = get_flashed_messages(with_categories=true) %}{% if messages %}<div class="flash-stack">{% for category, message in messages %}<div class="flash flash-{{ category }}">{{ message }}</div>{% endfor %}</div>{% endif %}{% endwith %}
+    {% block content %}{% endblock %}
+  </main>
+  <footer><span>WebSecLab · 本地安全学习靶场</span><span>所有实验使用虚构数据，不连接外部目标</span></footer>
+</body>
+</html>

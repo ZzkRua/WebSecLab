@@ -1,0 +1,119 @@
+{% extends 'base.html' %}
+{% block title %}SQL 注入实验{% endblock %}
+{% block content %}
+<div class="sqli-page">
+  <div class="breadcrumbs"><a href="{{ url_for('main.dashboard') }}">我的学习</a><span>/</span><span>SQL 注入实验</span></div>
+  <section class="lab-intro sqli-intro">
+    <div><div class="eyebrow">LOCAL SQL LAB · BEGINNER</div><h1><span class="lab-icon">⌕</span>SQL 注入实验 {% if completed %}<span class="completed-pill">已完成</span>{% endif %}</h1><p>沿真实 Flask 代码追踪输入，在本地 SQLite 中观察漏洞，再验证参数化查询修复。</p></div>
+    <div class="lab-safety"><span>◉</span> 本地只读靶场<br><small>只查询虚构商品表，不访问外部网站</small></div>
+  </section>
+
+  <section class="panel sqli-principle">
+    <div class="eyebrow">01 · 先弄懂问题</div><h2>SQL 注入是什么？</h2>
+    <div class="sqli-learning-grid">
+      <article><h3>这是什么？</h3><p>程序把用户输入直接拼进 SQL 语句时，输入可能被数据库当成 SQL 指令，而不只是搜索文字。</p></article>
+      <article><h3>为什么会出现？</h3><p>数据库最后看到的是一整段 SQL 文本。若文字和代码混在一起，数据库无法知道哪些语法来自开发者、哪些来自用户。</p></article>
+      <article><h3>代码在哪里？</h3><p>本页下方读取 <code>webseclab/labs.py</code> 中实际运行的 Flask 路由、处理函数和两种 SQLite 查询实现。</p></article>
+      <article><h3>实际执行过程？</h3><p>提交表单后，页面会展示本次真实经过的代码行、传入的变量、SQL、参数和查询结果。</p></article>
+      <article><h3>问题出在哪里？</h3><p>漏洞版把 <code>query</code> 用 <code>+</code> 拼入 SQL。输入中的引号、逻辑符号或注释会参与 SQL 解析。</p></article>
+      <article><h3>应该如何修复？</h3><p>固定 SQL 的结构，用 <code>?</code> 占位符，并把搜索值作为单独参数交给 <code>execute</code>。</p></article>
+      <article><h3>如何验证修复？</h3><p>对漏洞版和安全版提交同一输入，比较实际 SQL、绑定参数和数据库返回行。安全版把输入作为普通值处理。</p></article>
+    </div>
+    <div class="sqli-scope-note"><strong>本地范围：</strong>漏洞演示只对本机数据库中的四条虚构商品执行单条 <code>SELECT</code>。真实系统中的影响取决于查询位置、数据库权限和配置。</div>
+  </section>
+
+  <section class="panel sqli-experiments">
+    <div class="panel-title"><span class="step-number">02</span><div><h2>循序渐进的本地实验</h2><p>每次点击都会真实提交到 Flask；同一输入可以切换漏洞版和安全版。</p></div></div>
+    <div class="experiment-steps">
+      {% for step_id, item in steps.items() %}
+      <article class="experiment-step {{ 'step-selected' if step == step_id }}">
+        <div class="step-heading"><span class="step-index">0{{ loop.index }}</span><div><h3>{{ item.title }}</h3><p>{{ item.goal }}</p></div></div>
+        <form method="post" action="{{ url_for('labs.sqli_lab') }}" class="sqli-form">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token }}"><input type="hidden" name="action" value="experiment"><input type="hidden" name="step" value="{{ step_id }}">
+          <label>本次测试输入<input name="query" maxlength="200" value="{{ query if result and step == step_id else item.example }}" required></label>
+          <div class="form-row"><label>后端实现<select name="mode"><option value="vulnerable" {{ 'selected' if mode == 'vulnerable' }}>漏洞版：字符串拼接</option><option value="safe" {{ 'selected' if mode == 'safe' }}>安全版：参数化查询</option></select></label><button class="button">发送本地请求 →</button></div>
+        </form>
+      </article>
+      {% endfor %}
+    </div>
+
+    {% if result %}
+    <section class="sqli-observation" aria-live="polite">
+      <div class="observation-title"><span class="eyebrow">本次实际请求与响应</span><strong>{{ '挑战结果' if step == 'challenge' else steps[step].title }}</strong></div>
+      {% if request_preview %}<div class="http-trace"><div class="trace-label">HTTP 请求核心字段 <small>为避免暴露会话信息，省略 CSRF token</small></div><pre>{{ request_preview }}</pre></div>{% endif %}
+
+      {% if dynamic_trace %}
+      <div class="sqli-dynamic-panel">
+        <div class="sqli-dynamic-heading"><div><span class="eyebrow">本次提交的真实数据</span><h3>输入如何变成查询结果</h3></div><span class="sqli-mode-tag {{ 'is-vulnerable' if result.mode == 'vulnerable' else 'is-safe' }}">{{ '漏洞版' if result.mode == 'vulnerable' else '安全版' }} · {{ dynamic_trace.handler }}</span></div>
+        <div class="sqli-dynamic-grid">
+          <article><span>1 · 表单输入</span><strong class="sqli-input-value">{{ dynamic_trace.input }}</strong><p>浏览器提交的内容进入 Flask 的 <code>request.form</code>。</p></article>
+          <article><span>2 · Python 变量</span><strong><code class="sqli-input-value">{{ dynamic_trace.variable }}</code></strong><p>路由将表单值保存在 <code>query</code> 变量中，再传入 <code>{{ dynamic_trace.handler }}()</code>。</p></article>
+          <article class="sqli-dynamic-wide"><span>3 · 本次真实 SQL</span><pre>{{ dynamic_trace.sql }}</pre><p>{% if result.mode == 'vulnerable' %}漏洞版没有单独绑定参数，query 已拼进 SQL 文本。{% else %}SQL 结构固定；搜索输入没有出现在 SQL 文本里。{% endif %}</p></article>
+          <article><span>4 · 单独绑定的参数</span><pre>{{ dynamic_trace.parameters }}</pre><p>{% if result.mode == 'safe' %}SQLite 将参数作为值处理，不会重新解析为 SQL 语法。{% else %}空元组表示漏洞版只把一整段 SQL 文本交给 SQLite。{% endif %}</p></article>
+          <article><span>5 · 数据库实际结果</span><strong>{% if dynamic_trace.kind == 'rows' %}{{ dynamic_trace.row_count }} 条记录{% else %}SQL 语法错误{% endif %}</strong><p>{% if dynamic_trace.kind == 'rows' %}返回商品 ID：{{ dynamic_trace.ids|join(', ') if dynamic_trace.ids else '无' }}{% else %}{{ result.message }}{% endif %}</p></article>
+        </div>
+      </div>
+
+      <div class="sqli-live-flow">
+        <div class="trace-label">本次真实执行流程 <small>点击步骤会定位到相应的实际源码行</small></div>
+        <div class="sqli-flow-list">
+          {% for flow in flow_steps %}
+            {% set hits = execution_trace|selectattr('function', 'equalto', flow.function)|selectattr('line', 'equalto', flow.line)|list %}
+            {% if hits %}<button type="button" class="sqli-flow-step" data-target="{{ flow.target }}" data-explanation="{{ flow.explanation }}"><span>{{ loop.index }}</span><strong>{{ flow.title }}</strong><small>{{ flow.explanation }}</small></button>{% endif %}
+          {% endfor %}
+        </div>
+      </div>
+      {% endif %}
+
+      <div class="response-summary {{ 'response-error' if result.kind == 'error' }}"><strong>Flask HTML 响应</strong><span>{{ result.message }}{% if result.kind == 'rows' %} 本次实际返回 {{ result.rows|length }} 条记录。{% endif %}</span></div>
+      {% if result.kind == 'rows' %}<div class="table-wrap sqli-results"><table><thead><tr><th>ID</th><th>商品</th><th>分类</th><th>价格</th></tr></thead><tbody>{% for row in result.rows %}<tr><td>{{ row['id'] }}</td><td>{{ row['name'] }}</td><td>{{ row['category'] }}</td><td>¥{{ '%.2f'|format(row['price']) }}</td></tr>{% else %}<tr><td colspan="4" class="empty-row">没有匹配商品</td></tr>{% endfor %}</tbody></table></div>{% endif %}
+      {% if step == 'challenge' %}<div class="challenge-feedback {{ 'feedback-success' if result.challenge_passed else 'feedback-waiting' }}">{% if result.challenge_passed %}<strong>挑战通过：结果仍受 category = '外设' 限制。</strong><p>系统已为你生成三道考核题，覆盖原理、代码阅读和修复思路。</p>{% else %}<strong>还没有通过挑战。</strong><p>观察返回的商品 ID 和分类。目标是只返回两条“外设”商品；提交一个包含 SQL 语法的输入，并让分类条件仍然生效。页面不提供挑战 payload。</p>{% endif %}</div>{% endif %}
+    </section>
+    {% endif %}
+  </section>
+
+  <section class="panel sqli-compare">
+    <div class="panel-title"><span class="step-number">03</span><div><h2>实际后端代码：逐行阅读与对比</h2><p>下面源码由 Python 从当前运行模块读取。提交实验后，黄色标出本次请求 trace 最后记录的实际代码位置。</p></div></div>
+    <div class="sqli-code-legend" aria-label="代码颜色说明"><span><i class="legend-input"></i>输入与变量</span><span><i class="legend-vulnerable"></i>漏洞逻辑</span><span><i class="legend-safe"></i>安全修复</span><span><i class="legend-current"></i>本次最后执行位置</span></div>
+    <div class="sqli-code-layout">
+      {% for block in source_blocks if block.role == 'neutral' %}
+      <details class="sqli-code-card sqli-code-neutral" {% if block.function != '_sqli_lab_page' %}open{% endif %}>
+        <summary>{{ block.title }} <code>{{ block.function }}()</code></summary>
+        <pre class="sqli-code"><code>{% for code_line in block.lines %}{% set hits = execution_trace|selectattr('function', 'equalto', block.function)|selectattr('line', 'equalto', code_line.number)|list %}{% set is_current = execution_trace and execution_trace[-1].function == block.function and execution_trace[-1].line == code_line.number %}<button type="button" id="{{ code_line.id }}" class="sqli-code-line sqli-code-neutral-line {{ 'is-traced' if hits }} {{ 'is-current' if is_current }}" data-source-function="{{ block.function }}" data-source-line="{{ code_line.number }}" data-source-text="{{ code_line.text }}" data-explanation="{{ code_line.explanation }}"><span class="sqli-line-number">{{ code_line.number }}</span><code>{{ code_line.html }}</code></button>{% endfor %}</code></pre>
+      </details>
+      {% endfor %}
+    </div>
+    <div class="sqli-code-compare-grid">
+      {% for block in source_blocks if block.role in ('vulnerable', 'safe') %}
+      <details class="sqli-code-card sqli-code-{{ block.role }}" open>
+        <summary>{{ block.title }} <code>{{ block.function }}()</code></summary>
+        <pre class="sqli-code"><code>{% for code_line in block.lines %}{% set hits = execution_trace|selectattr('function', 'equalto', block.function)|selectattr('line', 'equalto', code_line.number)|list %}{% set is_current = execution_trace and execution_trace[-1].function == block.function and execution_trace[-1].line == code_line.number %}<button type="button" id="{{ code_line.id }}" class="sqli-code-line sqli-code-{{ block.role }}-line {{ 'is-traced' if hits }} {{ 'is-current' if is_current }}" data-source-function="{{ block.function }}" data-source-line="{{ code_line.number }}" data-source-text="{{ code_line.text }}" data-explanation="{{ code_line.explanation }}"><span class="sqli-line-number">{{ code_line.number }}</span><code>{{ code_line.html }}</code></button>{% endfor %}</code></pre>
+        {% if block.role == 'vulnerable' %}<p class="sqli-code-caption"><strong>漏洞原因：</strong>字符串拼接让输入和 SQL 语法混在同一段文本中，数据库会解析输入里的语法符号。</p>{% else %}<p class="sqli-code-caption"><strong>修复原理：</strong>数据库先解析固定 SQL，再把参数单独绑定为值；输入内容不能改变已经确定的查询结构。</p>{% endif %}
+      </details>
+      {% endfor %}
+    </div>
+    <div class="sqli-line-explanation" id="sqli-code-explanation" aria-live="polite">点击任意代码行查看通俗中文解释；也可以点击上方流程步骤定位代码。</div>
+  </section>
+
+  <section class="panel independent-challenge">
+    <div class="panel-title"><span class="step-number">04</span><div><h2>独立挑战</h2><p>自己分析实际漏洞代码并构造输入，再按 SQLite 真实返回结果验证。</p></div></div>
+    <div class="challenge-prompt"><strong>目标</strong><p>让名称条件不再限制结果，但保留固定分类条件，最终恰好返回两条“外设”商品。</p><small>核对商品 ID 是否为 1 和 4；实验仍只执行本地只读 SELECT。</small></div>
+    <form method="post" action="{{ url_for('labs.sqli_lab') }}" class="sqli-form challenge-form"><input type="hidden" name="csrf_token" value="{{ csrf_token }}"><input type="hidden" name="action" value="experiment"><input type="hidden" name="step" value="challenge"><input type="hidden" name="mode" value="vulnerable"><label>写下你构造的搜索输入<input name="query" maxlength="200" value="{{ query if step == 'challenge' and result and not result.challenge_passed else '' }}" placeholder="在这里自行构造" autocomplete="off" required></label><button class="button">验证独立挑战 →</button></form>
+    {% if challenge_unlocked %}<div class="challenge-unlocked"><strong>挑战已通过 · 自动生成的考核题</strong><p>三道题分别覆盖漏洞原理、代码阅读和修复思路，提交后会显示参考答案与解析。</p>
+      {% if quiz_error %}<div class="flash flash-error">{{ quiz_error }}</div>{% endif %}
+      {% if quiz_result %}<div class="quiz-score">本次得分：<strong>{{ quiz_result.score }} / {{ quiz_result.total }}</strong></div><div class="quiz-review">{% for item in quiz_result.review %}<article class="quiz-review-item"><h3>{{ loop.index }}. {{ item.prompt }}</h3><p>你的选择：{{ item.selected_text }} <strong>{{ '✓ 正确' if item.correct else '✗ 未答对' }}</strong></p><p>参考答案：{{ item.correct_text }}</p><p class="explanation">解析：{{ item.explanation }}</p></article>{% endfor %}</div>
+      {% elif quiz_questions %}<form method="post" action="{{ url_for('labs.sqli_lab') }}" class="quiz-form"><input type="hidden" name="csrf_token" value="{{ csrf_token }}"><input type="hidden" name="action" value="quiz">{% for question in quiz_questions %}<fieldset><legend>{{ loop.index }}. {{ question.prompt }}</legend>{% for key, label in question.choices %}<label class="quiz-option"><input type="radio" name="{{ question.id }}" value="{{ key }}" required><span>{{ label }}</span></label>{% endfor %}</fieldset>{% endfor %}<button class="button">提交答案并查看解析 →</button></form>{% endif %}
+    </div>{% endif %}
+  </section>
+
+  <section class="panel sqli-detection">
+    <div class="eyebrow">05 · 检测、修复与验证</div>
+    <div class="sqli-learning-grid">
+      <article><h3>检测</h3><p>从请求参数开始，检查它是否一路进入 SQL 字符串；比较普通文字、引号、逻辑条件和注释在两种实现中的结果。</p></article>
+      <article><h3>参数化为什么有效</h3><p>SQL 结构和参数值分开传递。数据库不会把参数里的 OR 或引号重新当成 SQL 指令解析。</p></article>
+      <article><h3>修复后验证</h3><p>使用完全相同的输入切换到安全版，检查 SQL 不包含输入文本、参数中包含原输入，结果符合普通搜索语义。</p></article>
+    </div>
+    <p class="sqli-scope-note">动态表名、列名或排序方向通常不能用值占位符绑定，应由服务端白名单选择。输入过滤和隐藏错误不能替代参数化查询。</p>
+  </section>
+</div>
+{% endblock %}

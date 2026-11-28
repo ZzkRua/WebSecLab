@@ -1,0 +1,1 @@
+{% extends 'base.html' %}{% block title %}{{ code }}{% endblock %}{% block content %}<section class="error-page"><div class="eyebrow">WEBSECLAB</div><h1>{{ code }}</h1><p>{{ message }}</p><a class="button" href="{{ url_for('main.index') }}">回到首页 →</a></section>{% endblock %}

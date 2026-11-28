@@ -1,0 +1,14 @@
+__pycache__/
+*.py[cod]
+.venv/
+instance/*.sqlite3
+instance/*.db
+.env
+uploads/
+study_notes/
+coverage.xml
+.coverage
+.DS_Store
+Thumbs.db
+
+

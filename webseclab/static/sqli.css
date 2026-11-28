@@ -1,0 +1,542 @@
+.sqli-page {
+  width: min(1160px, 100%);
+  margin: 0 auto;
+  padding: 0 24px 30px;
+  font-size: 17px;
+  line-height: 1.65;
+}
+
+.sqli-page,
+.sqli-page * {
+  min-width: 0;
+}
+
+.sqli-page .breadcrumbs,
+.sqli-page .lab-intro {
+  margin-left: 0;
+  margin-right: 0;
+}
+
+.sqli-page .lab-intro {
+  gap: 24px;
+}
+
+.sqli-page .panel {
+  margin: 22px 0;
+  padding: 27px;
+  border-radius: 16px;
+}
+
+.sqli-page p,
+.sqli-page label,
+.sqli-page li {
+  font-size: 17px;
+  line-height: 1.65;
+}
+
+.sqli-page h1 {
+  font-size: clamp(29px, 4vw, 38px);
+  line-height: 1.2;
+}
+
+.sqli-page h2 {
+  font-size: clamp(23px, 3vw, 29px);
+  line-height: 1.3;
+}
+
+.sqli-page h3 {
+  font-size: 19px;
+  line-height: 1.4;
+}
+
+.sqli-page code,
+.sqli-page pre {
+  font-family: var(--mono);
+}
+
+.sqli-page .panel-title {
+  align-items: flex-start;
+}
+
+.sqli-learning-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 14px;
+  margin-top: 20px;
+}
+
+.sqli-learning-grid article,
+.sqli-scope-note {
+  padding: 18px;
+  border: 1px solid #e2e9e2;
+  border-radius: 12px;
+  background: #fbfcfa;
+}
+
+.sqli-learning-grid h3 {
+  margin: 0 0 8px;
+}
+
+.sqli-learning-grid p {
+  margin: 0;
+  color: #58685f;
+}
+
+.sqli-scope-note {
+  margin-top: 16px;
+  color: #52645a;
+  background: #f3f7f1;
+}
+
+.sqli-page .experiment-steps {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 16px;
+}
+
+.sqli-page .experiment-step {
+  min-width: 0;
+  padding: 19px;
+  border: 1px solid #e3e9e1;
+  border-radius: 13px;
+  background: #fff;
+}
+
+.sqli-page .step-heading {
+  align-items: flex-start;
+}
+
+.sqli-page .step-heading p,
+.sqli-page .step-heading h3 {
+  margin-top: 0;
+}
+
+.sqli-page .sqli-form label {
+  display: grid;
+  gap: 7px;
+}
+
+.sqli-page .sqli-form input,
+.sqli-page .sqli-form select {
+  width: 100%;
+  max-width: 100%;
+  min-height: 45px;
+  font-size: 16px;
+}
+
+.sqli-page .sqli-form .form-row {
+  align-items: end;
+  gap: 12px;
+}
+
+.sqli-page .http-trace,
+.sqli-dynamic-panel,
+.sqli-live-flow,
+.response-summary,
+.sqli-code-card,
+.sqli-line-explanation {
+  min-width: 0;
+  margin-top: 18px;
+  border: 1px solid #e1e8e1;
+  border-radius: 13px;
+  overflow: hidden;
+}
+
+.sqli-page .http-trace > pre,
+.sqli-dynamic-grid pre {
+  max-width: 100%;
+  overflow-x: auto;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.sqli-dynamic-panel,
+.sqli-live-flow {
+  padding: 20px;
+  background: #fbfcfa;
+}
+
+.sqli-dynamic-heading {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 16px;
+}
+
+.sqli-dynamic-heading h3 {
+  margin: 4px 0 0;
+}
+
+.sqli-mode-tag {
+  flex: 0 0 auto;
+  padding: 5px 10px;
+  border-radius: 999px;
+  font-size: 14px;
+  font-weight: 700;
+}
+
+.sqli-mode-tag.is-vulnerable {
+  color: #8a302d;
+  background: #f8e4e1;
+}
+
+.sqli-mode-tag.is-safe {
+  color: #1e6846;
+  background: #e1f1e6;
+}
+
+.sqli-dynamic-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+  margin-top: 16px;
+}
+
+.sqli-dynamic-grid article {
+  padding: 15px;
+  border: 1px solid #e4e9e3;
+  border-radius: 10px;
+  background: #fff;
+}
+
+.sqli-dynamic-grid article > span {
+  display: block;
+  margin-bottom: 8px;
+  color: #728077;
+  font-size: 14px;
+  font-weight: 700;
+}
+
+.sqli-dynamic-grid article > strong {
+  display: block;
+  overflow-wrap: anywhere;
+  font-size: 17px;
+}
+
+.sqli-dynamic-grid article p {
+  margin: 8px 0 0;
+  color: #5e6d64;
+  font-size: 15px;
+}
+
+.sqli-dynamic-grid pre {
+  margin: 7px 0 0;
+  padding: 11px;
+  border-radius: 8px;
+  color: #e3ede6;
+  background: #17251f;
+  font-size: 15px;
+  line-height: 1.55;
+}
+
+.sqli-dynamic-wide {
+  grid-column: 1 / -1;
+}
+
+.sqli-input-value {
+  color: #1767c5 !important;
+  overflow-wrap: anywhere;
+}
+
+.sqli-flow-list {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+  margin-top: 12px;
+}
+
+.sqli-flow-step {
+  display: grid;
+  grid-template-columns: 30px minmax(0, 1fr);
+  gap: 3px 9px;
+  padding: 12px;
+  border: 1px solid #dce7de;
+  border-radius: 10px;
+  color: #25392f;
+  text-align: left;
+  background: #fff;
+  cursor: pointer;
+}
+
+.sqli-flow-step:hover,
+.sqli-flow-step:focus-visible {
+  border-color: #66a17d;
+  outline: 2px solid #b7d8c2;
+}
+
+.sqli-flow-step > span {
+  grid-row: span 2;
+  display: grid;
+  width: 27px;
+  height: 27px;
+  place-items: center;
+  border-radius: 50%;
+  color: #205b3f;
+  background: #e3f0e6;
+}
+
+.sqli-flow-step strong {
+  font-size: 15px;
+}
+
+.sqli-flow-step small {
+  color: #68766e;
+  font-size: 14px;
+  line-height: 1.45;
+}
+
+.sqli-page .response-summary {
+  display: grid;
+  gap: 4px;
+  padding: 15px 18px;
+}
+
+.sqli-code-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px 20px;
+  margin: 18px 0;
+  color: #5d6b62;
+  font-size: 15px;
+}
+
+.sqli-code-legend span {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+}
+
+.sqli-code-legend i {
+  display: inline-block;
+  width: 14px;
+  height: 14px;
+  border-radius: 4px;
+}
+
+.legend-input {
+  background: #3688df;
+}
+
+.legend-vulnerable {
+  background: #dc655b;
+}
+
+.legend-safe {
+  background: #54a574;
+}
+
+.legend-current {
+  background: #f0ce58;
+}
+
+.sqli-code-layout {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px;
+}
+
+.sqli-code-compare-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+  margin-top: 16px;
+}
+
+.sqli-code-card {
+  margin-top: 0;
+  border-color: #263a31;
+  background: #17251f;
+}
+
+.sqli-code-card > summary {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 14px 16px;
+  color: #f0f5f1;
+  font-size: 16px;
+  cursor: pointer;
+  background: #20342b;
+}
+
+.sqli-code-card > summary code {
+  color: #b9d0c2;
+  font-size: 14px;
+  overflow-wrap: anywhere;
+}
+
+.sqli-code {
+  max-width: 100%;
+  margin: 0;
+  padding: 12px 0;
+  overflow: auto;
+  color: #dce8df;
+  background: #14221c;
+  font: 15px/1.62 var(--mono);
+  tab-size: 4;
+}
+
+.sqli-code > code {
+  display: block;
+  min-width: max-content;
+  font: inherit;
+}
+
+.sqli-code-line {
+  display: flex;
+  width: 100%;
+  min-height: 24px;
+  padding: 0 16px 0 0;
+  border: 0;
+  border-left: 4px solid transparent;
+  color: inherit;
+  text-align: left;
+  background: transparent;
+  cursor: pointer;
+  font: inherit;
+}
+
+.sqli-code-line > code {
+  display: block;
+  padding-left: 12px;
+  white-space: pre;
+  font: inherit;
+}
+
+.sqli-line-number {
+  flex: 0 0 52px;
+  padding-right: 10px;
+  color: #85978c;
+  text-align: right;
+  user-select: none;
+}
+
+.sqli-code-vulnerable-line {
+  border-left-color: #df655d;
+  background: #542d2b66;
+}
+
+.sqli-code-safe-line {
+  border-left-color: #58ad78;
+  background: #244a3566;
+}
+
+.sqli-code-line.is-traced {
+  box-shadow: inset 0 0 0 1px #83a18d55;
+}
+
+.sqli-code-line.is-current {
+  border-left-color: #efc84f;
+  color: #17231c;
+  background: #f0d46e !important;
+}
+
+.sqli-code-line.is-current .sqli-line-number {
+  color: #273729;
+}
+
+.sqli-code-line.is-selected,
+.sqli-code-line.is-flow-target {
+  outline: 2px solid #70bce9;
+  outline-offset: -2px;
+}
+
+.syntax-keyword {
+  color: #e5a0df;
+}
+
+.syntax-string {
+  color: #e4bd79;
+}
+
+.syntax-number {
+  color: #a6c98e;
+}
+
+.syntax-comment {
+  color: #92a297;
+}
+
+.syntax-variable {
+  color: #79b9ff;
+}
+
+.syntax-operator {
+  color: #c8d5cc;
+}
+
+.sqli-code-caption {
+  margin: 0;
+  padding: 14px 16px;
+  color: #d8e4dc;
+  font-size: 15px !important;
+  background: #20342b;
+}
+
+.sqli-code-vulnerable .sqli-code-caption strong {
+  color: #ffaaa0;
+}
+
+.sqli-code-safe .sqli-code-caption strong {
+  color: #90d7a7;
+}
+
+.sqli-line-explanation {
+  min-height: 58px;
+  padding: 16px 18px;
+  color: #24382d;
+  background: #f1f6ef;
+}
+
+.sqli-page .challenge-prompt {
+  padding: 18px;
+}
+
+@media (max-width: 900px) {
+  .sqli-page .experiment-steps {
+    grid-template-columns: 1fr;
+  }
+
+  .sqli-learning-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 680px) {
+  .sqli-page {
+    padding: 0 14px 24px;
+  }
+
+  .sqli-page .panel {
+    padding: 19px 15px;
+  }
+
+  .sqli-page .lab-intro {
+    margin-top: 26px;
+  }
+
+  .sqli-learning-grid,
+  .sqli-code-layout,
+  .sqli-code-compare-grid,
+  .sqli-dynamic-grid,
+  .sqli-flow-list {
+    grid-template-columns: 1fr;
+  }
+
+  .sqli-dynamic-wide {
+    grid-column: auto;
+  }
+
+  .sqli-dynamic-heading {
+    flex-direction: column;
+  }
+
+  .sqli-page .sqli-form .form-row {
+    align-items: stretch;
+    flex-direction: column;
+  }
+
+  .sqli-page .sqli-form .form-row label {
+    width: 100%;
+  }
+}

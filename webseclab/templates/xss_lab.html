@@ -1,0 +1,356 @@
+{% extends 'base.html' %}
+{% block title %}{{ lab_info.title }}{% endblock %}
+{% block content %}
+<div class="xss-page">
+  <div class="breadcrumbs"><a href="{{ url_for('main.dashboard') }}">我的学习</a><span>/</span><span>{{ lab_info.title }}</span></div>
+  <section class="lab-intro">
+    <div>
+      <div class="eyebrow">LOCAL LAB · {{ lab_info.level|upper }}</div>
+      <h1><span class="lab-icon">{{ lab_info.icon }}</span>{{ lab_info.title }} {% if completed %}<span class="completed-pill">已完成</span>{% endif %}</h1>
+      <p>{{ lab_info.summary }}</p>
+    </div>
+    <div class="lab-safety"><span>◉</span> 本地隔离演示<br><small>预览不获取同源权限</small></div>
+  </section>
+
+  <div class="xss-layout">
+    <div class="xss-main">
+      <section class="panel">
+        <div class="panel-title"><span class="step-number">01</span><div><h2>实验一：HTML 解析与纯文本输出（同时比较两种输出）</h2><p>同一份输入会分别通过漏洞版和安全版的本地预览处理。</p></div></div>
+        <form method="post" action="{{ url_for('labs.xss_preview') }}" target="xss-preview-vulnerable" class="experiment-form xss-form" data-xss-form>
+          <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+          <input type="hidden" name="mode" value="vulnerable">
+          <label>预览内容<input name="payload" maxlength="500" placeholder="输入普通文字或本地 HTML 测试片段" autocomplete="off"></label>
+          <div class="form-row"><button class="button" type="submit">运行双预览 →</button></div>
+          <div class="payload-hint">本地演示片段：<button type="button" class="fill-value" data-target="payload" data-value="&lt;img src=x onerror=&quot;document.body.style.background='#ffe0d8'&quot;&gt;">图片事件处理器</button></div>
+        </form>
+        <p class="xss-run-status" data-xss-status aria-live="polite">输入仅用于当前实验预览，不要填写真实密码或个人信息。</p>
+        <noscript><p class="xss-noscript">启用本地 JavaScript 后，页面会把同一输入发送到两个预览；禁用时表单只会回退提交到漏洞预览。</p></noscript>
+
+        <div class="xss-experiment-guide" aria-label="实验一操作说明">
+          <strong>学习目标</strong>
+          <p>观察浏览器如何处理一段看起来像 HTML 的字符串，并比较解析 HTML 与显示纯文本的区别。</p>
+          <ol>
+            <li>输入 <code>&lt;b&gt;browser-check&lt;/b&gt;</code>，运行双预览。</li>
+            <li>比较两个隔离预览：漏洞版应显示粗体文字，安全版应显示原始标签字符。</li>
+            <li>这一步验证的是 HTML 解析差异，不代表脚本执行；纯文本场景应使用 <code>textContent</code>。</li>
+          </ol>
+        </div>
+
+        <div class="xss-preview-grid">
+          <article class="xss-preview-card xss-preview-vulnerable">
+            <div class="xss-preview-heading"><div><strong>漏洞预览</strong><span>innerHTML · 将输入解析为 HTML</span></div><span class="xss-mode-badge">VULNERABLE</span></div>
+            <iframe class="xss-preview-frame" title="XSS 漏洞版隔离预览" name="xss-preview-vulnerable" data-xss-preview-mode="vulnerable" sandbox="allow-scripts" src="about:blank"></iframe>
+          </article>
+          <article class="xss-preview-card xss-preview-safe">
+            <div class="xss-preview-heading"><div><strong>安全预览</strong><span>textContent · 将输入作为纯文本</span></div><span class="xss-mode-badge">SAFE</span></div>
+            <iframe class="xss-preview-frame" title="XSS 安全版隔离预览" name="xss-preview-safe" data-xss-preview-mode="safe" sandbox="allow-scripts" src="about:blank"></iframe>
+          </article>
+        </div>
+      </section>
+
+      <section class="panel xss-learning-panel" aria-labelledby="xss-event-title">
+        <div class="panel-title"><span class="step-number">02</span><div><h2 id="xss-event-title">实验二：验证 CSP 对 HTML 事件处理器的限制</h2><p>分开观察固定 onclick 探针和图片 onerror 示例，分别判断 CSP 事件属性策略与图片加载行为。</p></div></div>
+        <div class="xss-learning-grid">
+          <article class="xss-learning-card">
+            <span class="xss-learning-kicker">A · 固定 onclick CSP 探针</span>
+            <h3>分别点击两个预览里的“检查事件属性”</h3>
+            <p>每个 iframe 内都有独立的固定按钮和状态区。漏洞版处理器会写入“已执行”标记；安全版只有观察到匹配的 <code>script-src-attr</code> 违规事件时才报告“已阻止”。</p>
+            <ul>
+              <li>漏洞预览使用 <code>script-src-attr 'unsafe-inline'</code>，允许固定事件属性执行；安全预览使用 <code>script-src-attr 'none'</code>。</li>
+              <li>安全版会检查浏览器的 CSP 违规事件。没有执行标记、没有匹配违规证据、浏览器回退或观察器异常时，状态显示“无法确认”。</li>
+              <li>两个 iframe 各自运行探针，彼此没有读取 DOM 或共享结果；探针只验证固定按钮，不依赖用户 payload。</li>
+            </ul>
+            <p class="xss-learning-expected"><strong>操作：</strong>运行任意 payload 后，在两个 iframe 中分别点击按钮。漏洞版应出现“已观察到固定 onclick 处理器执行”；安全版应在观察到对应 CSP 违规时显示“已阻止”，否则显示“无法确认”。实际兼容性仍需浏览器验证。</p>
+            <p><code>script-src-attr</code> 专门控制内联事件处理器等脚本属性；它不决定 HTML 标签是否被解析。</p>
+          </article>
+          <article class="xss-learning-card">
+            <span class="xss-learning-kicker">B · 图片 onerror 事件示例</span>
+            <h3>观察标签解析、加载失败与处理器执行</h3>
+            <p>点击上方“图片事件处理器”示例并运行双预览。漏洞版会把输入交给 HTML 解析器；安全版用 <code>textContent</code> 显示原始字符。</p>
+            <ul>
+              <li>图片元素出现表示 HTML 已解析；资源被 CSP 拦截或加载失败后，浏览器是否触发 <code>error</code> 需要实际检查。</li>
+              <li>再检查事件处理器是否执行。安全预览把输入当文本，因此该输入不会创建图片元素；这不能单独证明 CSP 拦截了事件属性。</li>
+              <li>漏洞预览的 <code>img-src 'none'</code> 限制图片资源请求；图片加载错误行为及事件回调结果都需要在目标浏览器中验证。</li>
+            </ul>
+            <p class="xss-learning-expected"><strong>分别记录：</strong>元素是否创建、图片是否加载失败并触发 error、处理器是否执行。不要把这三项或它们与固定 CSP 探针的结论混为一谈。</p>
+          </article>
+        </div>
+        <p class="xss-learning-boundary"><strong>实验结论：</strong>CSP 可以限制内联事件处理器，但不能替代安全 DOM API 和正确的输出处理。纯文本需求仍应优先用 <code>textContent</code>；两个预览继续使用独立 CSP/Nonce，并只开放运行本地实验脚本所需的 sandbox 权限。</p>
+        <p class="xss-learning-boundary">预览仍位于仅允许脚本运行的独立沙箱 iframe 中。不要通过父页面脚本读取 iframe DOM；开发者工具检查是学习者手动观察，不会给页面增加同源权限。</p>
+      </section>
+
+      <section class="panel xss-flow-panel" aria-labelledby="xss-flow-title">
+        <div class="panel-title"><span class="step-number" aria-hidden="true">↗</span><div><h2 id="xss-flow-title">数据流与源码：Source → Track → Sink</h2><p>沿用现有请求路径复盘真实源码，不把父页面状态误当成服务器或 Sink 执行证据。</p></div></div>
+        <div class="xss-flow-legend" aria-label="数据流代码颜色说明">
+          <span><i class="xss-flow-legend-source"></i>蓝色：Source / 输入与变量</span>
+          <span><i class="xss-flow-legend-track"></i>紫色：Track / 数据处理与传递</span>
+          <span><i class="xss-flow-legend-vulnerable"></i>红色：Vulnerable Sink / 危险操作</span>
+          <span><i class="xss-flow-legend-safe"></i>绿色：Safe Sink / 安全输出</span>
+        </div>
+        <p class="xss-flow-note">此图描述启用页面脚本后的双 POST 路径；禁用脚本时表单回退提交到漏洞预览。高亮表示父页面捕获了输入并调用了对应的 POST 表单提交。服务器是否收到请求、iframe 是否显示响应及 Sink 的实际效果，不由父页面读取或推断。</p>
+
+        <div class="xss-flow-payload">
+          <strong>本次 payload</strong>
+          <code data-xss-flow-payload>尚未提交</code>
+        </div>
+
+        <ol class="xss-flow-shared" aria-label="浏览器端共同处理步骤">
+          <li class="xss-flow-node xss-flow-browser" data-xss-flow-node="source">
+            <span class="xss-flow-kind">浏览器 · Source</span>
+            <strong>输入框</strong>
+            <code><span class="syntax-attribute">name</span><span class="syntax-operator">=</span><span class="syntax-string">&quot;payload&quot;</span></code>
+            <span class="xss-flow-source">webseclab/templates/xss_lab.html</span>
+            <small>用户输入从这里进入本次实验。</small>
+          </li>
+          <li class="xss-flow-node xss-flow-browser" data-xss-flow-node="client-read">
+            <span class="xss-flow-kind">浏览器 · Track</span>
+            <strong>读取并限制长度</strong>
+            <code><span class="syntax-keyword">const</span> <span class="syntax-variable">payload</span> <span class="syntax-operator">=</span> <span class="syntax-variable">payloadField</span><span class="syntax-operator">.</span><span class="syntax-track">value</span><span class="syntax-operator">.</span><span class="syntax-function syntax-track">slice</span><span class="syntax-operator">(</span><span class="syntax-number">0</span>, <span class="syntax-number">500</span><span class="syntax-operator">)</span><span class="syntax-operator">;</span></code>
+            <span class="xss-flow-source">webseclab/static/app.js</span>
+            <small>前端最多保留 500 个字符。</small>
+          </li>
+          <li class="xss-flow-node xss-flow-browser" data-xss-flow-node="client-post">
+            <span class="xss-flow-kind">浏览器 · Track</span>
+            <strong>创建两个 POST 表单</strong>
+            <code><span class="syntax-variable">previewForm</span><span class="syntax-operator">.</span><span class="syntax-track">method</span> <span class="syntax-operator">=</span> <span class="syntax-string">'post'</span><span class="syntax-operator">;</span></code>
+            <code><span class="syntax-variable">previewForm</span><span class="syntax-operator">.</span><span class="syntax-track">target</span> <span class="syntax-operator">=</span> <span class="syntax-variable">frame</span><span class="syntax-operator">.</span><span class="syntax-track">name</span><span class="syntax-operator">;</span></code>
+            <span class="xss-flow-source">webseclab/static/app.js</span>
+            <small>各自带上 payload、mode 和 CSRF token。</small>
+          </li>
+        </ol>
+
+        <p class="xss-flow-branch-label">从这里分成两次独立 POST：请求体使用同一份 payload，mode 和 iframe target 各自对应。</p>
+        <div class="xss-flow-branches">
+          <article class="xss-flow-lane xss-flow-lane-vulnerable" data-xss-flow-lane="vulnerable">
+            <header class="xss-flow-lane-header">
+              <div><h3>漏洞版请求路径</h3><span>目标：漏洞预览 iframe</span></div>
+              <span class="xss-flow-lane-state" data-xss-flow-lane-state>等待提交</span>
+            </header>
+            <dl class="xss-flow-request-meta">
+              <div><dt>请求 mode</dt><dd><code data-xss-flow-mode>vulnerable</code></dd></div>
+              <div><dt>目标预览</dt><dd><code data-xss-flow-target>漏洞预览 iframe</code></dd></div>
+            </dl>
+            <ol class="xss-flow-steps">
+              <li class="xss-flow-node xss-flow-http" data-xss-flow-node="vulnerable-http">
+                <span class="xss-flow-kind">HTTP · Track</span><strong>POST 请求体</strong>
+                <code><span class="syntax-operator">[</span><span class="syntax-string">'csrf_token'</span>, <span class="syntax-variable">csrfToken</span><span class="syntax-operator">]</span></code>
+                <code><span class="syntax-operator">[</span><span class="syntax-string">'mode'</span>, <span class="syntax-variable">frame</span><span class="syntax-operator">.</span><span class="syntax-track">dataset</span><span class="syntax-operator">.</span><span class="syntax-track">xssPreviewMode</span><span class="syntax-operator">]</span></code>
+                <code><span class="syntax-operator">[</span><span class="syntax-string">'payload'</span>, <span class="syntax-variable">payload</span><span class="syntax-operator">]</span></code>
+                <code><span class="syntax-variable">previewForm</span><span class="syntax-operator">.</span><span class="syntax-track">target</span> <span class="syntax-operator">=</span> <span class="syntax-variable">frame</span><span class="syntax-operator">.</span><span class="syntax-track">name</span><span class="syntax-operator">;</span></code>
+                <span class="xss-flow-source">webseclab/static/app.js</span>
+                <small>payload 不放入 URL。</small>
+              </li>
+              <li class="xss-flow-node xss-flow-flask" data-xss-flow-node="vulnerable-flask">
+                <span class="xss-flow-kind">Flask · Track</span><strong>读取并规范化</strong>
+                <code><span class="syntax-variable">request</span><span class="syntax-operator">.</span><span class="syntax-track">form</span><span class="syntax-operator">.</span><span class="syntax-function syntax-track">get</span><span class="syntax-operator">(</span><span class="syntax-string">&quot;payload&quot;</span>, <span class="syntax-string">&quot;&quot;</span><span class="syntax-operator">)</span><span class="syntax-operator">[</span><span class="syntax-operator">:</span><span class="syntax-number">500</span><span class="syntax-operator">]</span></code>
+                <code><span class="syntax-variable">mode</span> <span class="syntax-operator">=</span> <span class="syntax-string">&quot;vulnerable&quot;</span> <span class="syntax-keyword">if</span> <span class="syntax-variable">request</span><span class="syntax-operator">.</span><span class="syntax-track">form</span><span class="syntax-operator">.</span><span class="syntax-function syntax-track">get</span><span class="syntax-operator">(</span><span class="syntax-string">&quot;mode&quot;</span><span class="syntax-operator">)</span> <span class="syntax-operator">==</span> <span class="syntax-string">&quot;vulnerable&quot;</span> <span class="syntax-keyword">else</span> <span class="syntax-string">&quot;safe&quot;</span></code>
+                <span class="xss-flow-source">webseclab/labs.py</span>
+                <small>非法 mode 会归一化为 safe。</small>
+              </li>
+              <li class="xss-flow-node xss-flow-template" data-xss-flow-node="vulnerable-template">
+                <span class="xss-flow-kind">Jinja · Track</span><strong>放入数据属性</strong>
+                <code><span class="syntax-tag">&lt;div</span> <span class="syntax-attribute">id</span><span class="syntax-operator">=</span><span class="syntax-string">&quot;output&quot;</span> <span class="syntax-attribute syntax-track">data-payload</span><span class="syntax-operator">=</span><span class="syntax-string">&quot;</span><span class="syntax-jinja">&#123;&#123;</span> <span class="syntax-variable">payload</span> <span class="syntax-jinja">&#125;&#125;</span><span class="syntax-string">&quot;</span><span class="syntax-tag">&gt;</span><span class="syntax-tag">&lt;/div&gt;</span></code>
+                <span class="xss-flow-source">webseclab/templates/xss_preview.html</span>
+                <small>模板自动转义属性值。</small>
+              </li>
+              <li class="xss-flow-node xss-flow-browser" data-xss-flow-node="vulnerable-dataset">
+                <span class="xss-flow-kind">预览脚本 · Track</span><strong>读取字符串</strong>
+                <code><span class="syntax-keyword">const</span> <span class="syntax-variable">payload</span> <span class="syntax-operator">=</span> <span class="syntax-variable">node</span><span class="syntax-operator">.</span><span class="syntax-track">dataset</span><span class="syntax-operator">.</span><span class="syntax-track">payload</span><span class="syntax-operator">;</span></code>
+                <span class="xss-flow-source">webseclab/templates/xss_preview.html</span>
+                <small>取回属性中的 payload。</small>
+              </li>
+              <li class="xss-flow-node xss-flow-sink-vulnerable" data-xss-flow-node="vulnerable-sink">
+                <span class="xss-flow-kind">DOM · Sink</span><strong>漏洞版：HTML 解析</strong>
+                <code><span class="syntax-variable">node</span><span class="syntax-operator">.</span><span class="syntax-sink">innerHTML</span><span class="syntax-operator">=</span><span class="syntax-variable">payload</span><span class="syntax-operator">;</span></code>
+                <span class="xss-flow-source">webseclab/templates/xss_preview.html</span>
+                <small>浏览器将输入解析为 HTML；CSP 仍会限制脚本行为。</small>
+              </li>
+            </ol>
+          </article>
+
+          <article class="xss-flow-lane xss-flow-lane-safe" data-xss-flow-lane="safe">
+            <header class="xss-flow-lane-header">
+              <div><h3>安全版请求路径</h3><span>目标：安全预览 iframe</span></div>
+              <span class="xss-flow-lane-state" data-xss-flow-lane-state>等待提交</span>
+            </header>
+            <dl class="xss-flow-request-meta">
+              <div><dt>请求 mode</dt><dd><code data-xss-flow-mode>safe</code></dd></div>
+              <div><dt>目标预览</dt><dd><code data-xss-flow-target>安全预览 iframe</code></dd></div>
+            </dl>
+            <ol class="xss-flow-steps">
+              <li class="xss-flow-node xss-flow-http" data-xss-flow-node="safe-http">
+                <span class="xss-flow-kind">HTTP · Track</span><strong>POST 请求体</strong>
+                <code><span class="syntax-operator">[</span><span class="syntax-string">'csrf_token'</span>, <span class="syntax-variable">csrfToken</span><span class="syntax-operator">]</span></code>
+                <code><span class="syntax-operator">[</span><span class="syntax-string">'mode'</span>, <span class="syntax-variable">frame</span><span class="syntax-operator">.</span><span class="syntax-track">dataset</span><span class="syntax-operator">.</span><span class="syntax-track">xssPreviewMode</span><span class="syntax-operator">]</span></code>
+                <code><span class="syntax-operator">[</span><span class="syntax-string">'payload'</span>, <span class="syntax-variable">payload</span><span class="syntax-operator">]</span></code>
+                <code><span class="syntax-variable">previewForm</span><span class="syntax-operator">.</span><span class="syntax-track">target</span> <span class="syntax-operator">=</span> <span class="syntax-variable">frame</span><span class="syntax-operator">.</span><span class="syntax-track">name</span><span class="syntax-operator">;</span></code>
+                <span class="xss-flow-source">webseclab/static/app.js</span>
+                <small>另一份独立请求，共用同一输入。</small>
+              </li>
+              <li class="xss-flow-node xss-flow-flask" data-xss-flow-node="safe-flask">
+                <span class="xss-flow-kind">Flask · Track</span><strong>读取并规范化</strong>
+                <code><span class="syntax-variable">request</span><span class="syntax-operator">.</span><span class="syntax-track">form</span><span class="syntax-operator">.</span><span class="syntax-function syntax-track">get</span><span class="syntax-operator">(</span><span class="syntax-string">&quot;payload&quot;</span>, <span class="syntax-string">&quot;&quot;</span><span class="syntax-operator">)</span><span class="syntax-operator">[</span><span class="syntax-number">:500</span><span class="syntax-operator">]</span></code>
+                <code><span class="syntax-variable">mode</span> <span class="syntax-operator">=</span> <span class="syntax-string">&quot;vulnerable&quot;</span> <span class="syntax-keyword">if</span> <span class="syntax-variable">request</span><span class="syntax-operator">.</span><span class="syntax-track">form</span><span class="syntax-operator">.</span><span class="syntax-function syntax-track">get</span><span class="syntax-operator">(</span><span class="syntax-string">&quot;mode&quot;</span><span class="syntax-operator">)</span> <span class="syntax-operator">==</span> <span class="syntax-string">&quot;vulnerable&quot;</span> <span class="syntax-keyword">else</span> <span class="syntax-string">&quot;safe&quot;</span></code>
+                <span class="xss-flow-source">webseclab/labs.py</span>
+                <small>该请求的 mode 为 safe。</small>
+              </li>
+              <li class="xss-flow-node xss-flow-template" data-xss-flow-node="safe-template">
+                <span class="xss-flow-kind">Jinja · Track</span><strong>放入数据属性</strong>
+                <code><span class="syntax-tag">&lt;div</span> <span class="syntax-attribute">id</span><span class="syntax-operator">=</span><span class="syntax-string">&quot;output&quot;</span> <span class="syntax-attribute syntax-track">data-payload</span><span class="syntax-operator">=</span><span class="syntax-string">&quot;</span><span class="syntax-jinja">&#123;&#123;</span> <span class="syntax-variable">payload</span> <span class="syntax-jinja">&#125;&#125;</span><span class="syntax-string">&quot;</span><span class="syntax-tag">&gt;</span><span class="syntax-tag">&lt;/div&gt;</span></code>
+                <span class="xss-flow-source">webseclab/templates/xss_preview.html</span>
+                <small>模板自动转义属性值。</small>
+              </li>
+              <li class="xss-flow-node xss-flow-browser" data-xss-flow-node="safe-dataset">
+                <span class="xss-flow-kind">预览脚本 · Track</span><strong>读取字符串</strong>
+                <code><span class="syntax-keyword">const</span> <span class="syntax-variable">payload</span> <span class="syntax-operator">=</span> <span class="syntax-variable">node</span><span class="syntax-operator">.</span><span class="syntax-track">dataset</span><span class="syntax-operator">.</span><span class="syntax-track">payload</span><span class="syntax-operator">;</span></code>
+                <span class="xss-flow-source">webseclab/templates/xss_preview.html</span>
+                <small>取回属性中的 payload。</small>
+              </li>
+              <li class="xss-flow-node xss-flow-sink-safe" data-xss-flow-node="safe-sink">
+                <span class="xss-flow-kind">DOM · Sink</span><strong>安全版：纯文本</strong>
+                <code><span class="syntax-variable">node</span><span class="syntax-operator">.</span><span class="syntax-sink">textContent</span><span class="syntax-operator">=</span><span class="syntax-variable">payload</span><span class="syntax-operator">;</span></code>
+                <span class="xss-flow-source">webseclab/templates/xss_preview.html</span>
+                <small>输入作为文本显示，不按 HTML 解析。</small>
+              </li>
+            </ol>
+          </article>
+        </div>
+        <p class="xss-flow-status" data-xss-flow-status aria-live="polite">尚未提交。提交后这里只确认父页面调用 POST 的状态；响应和预览结果请在两个隔离 iframe 中直接观察。</p>
+        <div class="xss-experiment-guide xss-flow-exercise">
+          <strong>操作与自检</strong>
+          <ol>
+            <li>从 Source 找到输入框，再沿 Track 识别前端读取、长度截取、两个 POST、Flask 读取、模板属性和 <code>dataset</code>。</li>
+            <li>比较两个分支最后进入的 DOM Sink：漏洞版解析 HTML；安全版把字符串写成文本。</li>
+            <li>指出修复位置并说明理由：纯文本输出在 Sink 使用 <code>textContent</code>；不要把 CSP 或前端长度限制当作输出编码的替代品。</li>
+          </ol>
+          <p>节点高亮只表示页面脚本观察到输入或调用了 <code>form.submit()</code>，不代表服务器响应或 Sink 已执行。</p>
+        </div>
+      </section>
+
+      <section class="panel xss-assessment-panel" aria-labelledby="xss-assessment-title">
+        <div class="panel-title"><span class="step-number">04</span><div><h2 id="xss-assessment-title">独立验收区</h2><p>先独立完成基础知识小测，再做代码审计和开放式复盘。</p></div></div>
+
+        <section class="xss-quiz-section" aria-labelledby="xss-quiz-title">
+          <h3 id="xss-quiz-title">A · 基础知识小测</h3>
+          <p class="xss-assessment-intro">共五题，提交后一次性显示成绩、正确答案和各选项解析；选择过程中不会提前显示答案。</p>
+          <form method="post" action="{{ url_for('labs.xss_lab') }}" class="xss-quiz-form">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+            <input type="hidden" name="action" value="xss_quiz">
+            {% for question in quiz_questions %}
+            <fieldset class="xss-quiz-question">
+              <legend><span>第 {{ loop.index }} 题</span>{{ question.prompt }}</legend>
+              <div class="xss-quiz-options">
+                {% for choice in question.choices %}
+                <label class="xss-quiz-option">
+                  <input type="radio" name="{{ question.id }}" value="{{ choice.id }}" required {% if selected_answers.get(question.id) == choice.id %}checked{% endif %}>
+                  <span>{{ choice.label }}</span>
+                </label>
+                {% endfor %}
+              </div>
+            </fieldset>
+            {% endfor %}
+            <button class="button" type="submit">提交全部答案并查看解析</button>
+          </form>
+          {% if quiz_error %}<p class="xss-quiz-error" role="alert">{{ quiz_error }}</p>{% endif %}
+          {% if quiz_result %}
+          <section class="xss-quiz-result" aria-live="polite" aria-labelledby="xss-quiz-result-title">
+            <h4 id="xss-quiz-result-title">本次小测：{{ quiz_result.score }} / {{ quiz_result.total }} 题</h4>
+            <p>分数只表示本次小测表现，不代表已经掌握 XSS，也不代表“学习已验收”。请阅读每个选项的解析并回到实验验证。</p>
+            {% for item in quiz_result.review %}
+            <article class="xss-quiz-review">
+              <h5>{{ loop.index }}. {{ item.prompt }}</h5>
+              <p>你的选择：{{ item.selected_label }}</p>
+              <p>正确答案：{{ item.answer_label }}</p>
+              <p class="xss-quiz-reasoning">本题解析：{{ item.explanation }}</p>
+              <ul>
+                {% for choice in item.choices %}
+                <li class="{% if choice.is_correct %}is-correct{% elif choice.is_selected %}is-incorrect{% endif %}">
+                  <strong>{% if choice.is_correct %}正确答案{% elif choice.is_selected %}你的错误选择{% else %}其他选项{% endif %}：</strong>{{ choice.label }}<br>
+                  <span>{{ choice.explanation }}</span>
+                </li>
+                {% endfor %}
+              </ul>
+            </article>
+            {% endfor %}
+          </section>
+          {% endif %}
+        </section>
+
+        <section class="xss-audit-section" aria-labelledby="xss-audit-title">
+          <h3 id="xss-audit-title">B · 综合代码审计</h3>
+          <p class="xss-assessment-intro">先在纸上独立分析下面这段陌生代码，再展开参考解析。它是审计练习代码，不会在页面或 iframe 中执行。</p>
+          <pre class="xss-audit-code"><code><span class="syntax-keyword">const</span> <span class="syntax-variable">rawName</span> = <span class="syntax-keyword">new</span> <span class="syntax-function">URLSearchParams</span>(<span class="syntax-variable">location</span>.<span class="syntax-variable">search</span>).<span class="syntax-function">get</span>(<span class="syntax-string">'display'</span>) || <span class="syntax-string">'访客'</span>;
+<span class="syntax-keyword">const</span> <span class="syntax-variable">normalizedName</span> = <span class="syntax-variable">rawName</span>.<span class="syntax-function">replace</span>(<span class="syntax-regex">/\s+/g</span>, <span class="syntax-string">' '</span>).<span class="syntax-function">trim</span>();
+<span class="syntax-keyword">const</span> <span class="syntax-variable">card</span> = <span class="syntax-variable">document</span>.<span class="syntax-function">querySelector</span>(<span class="syntax-string">'#profile-name'</span>);
+<span class="syntax-variable">card</span>.<span class="syntax-sink">insertAdjacentHTML</span>(<span class="syntax-string">'beforeend'</span>, <span class="syntax-string">`&lt;span class="name"&gt;${normalizedName}&lt;/span&gt;`</span>);</code></pre>
+          <ol class="xss-audit-prompts">
+            <li>Source 在哪里？</li>
+            <li>Track 是什么？</li>
+            <li>Sink 在哪里？</li>
+            <li>漏洞成立需要什么条件？</li>
+            <li>应该如何修复？为什么？</li>
+          </ol>
+          <button class="button button-secondary" type="button" data-xss-audit-toggle aria-expanded="false" aria-controls="xss-audit-answer">展开参考解析</button>
+          <div class="xss-audit-answer" id="xss-audit-answer" hidden>
+            <h4>参考解析</h4>
+            <dl>
+              <div><dt>Source</dt><dd><code>URLSearchParams(location.search).get('display')</code> 从 URL 查询字符串读取可被请求者控制的值。</dd></div>
+              <div><dt>Track</dt><dd>值先进入 <code>rawName</code>，随后 <code>replace()</code> 合并空白并由 <code>trim()</code> 去除首尾空格，结果存入 <code>normalizedName</code>。这些格式处理没有把输入变成可信 HTML。</dd></div>
+              <div><dt>Sink</dt><dd>最后一行将变量插入 HTML 字符串，再交给 <code>insertAdjacentHTML()</code>。该 API 会解析字符串中的标记。</dd></div>
+              <div><dt>成立条件</dt><dd>攻击者能控制查询值、页面把它送入 HTML 解析 Sink、目标语法能产生有意义的标记，而且相应执行路径没有被浏览器策略或上下文约束阻断。具体可利用性还取决于元素上下文、CSP 和浏览器行为，不能只凭 Sink 名称断言脚本已执行。</dd></div>
+              <div><dt>修复</dt><dd>如果需求是显示名字，应创建可信的 <code>span</code> 元素并把 <code>normalizedName</code> 赋给它的 <code>textContent</code>，再用 <code>append()</code> 插入节点。这样输入不会再次作为 HTML 解析。若业务需要富文本，需采用严格允许列表清洗并针对实际上下文验证。</dd></div>
+            </dl>
+          </div>
+        </section>
+
+        <section class="xss-thoughts-section" aria-labelledby="xss-thoughts-title">
+          <h3 id="xss-thoughts-title">C · 三道开放式思考题</h3>
+          <p class="xss-assessment-intro">先自己组织解释，再分别展开答案。这里不收集回答，也不自动判分。</p>
+          <details class="xss-thought-item">
+            <summary>1. XSS 的原理与成因</summary>
+            <p>参考思路：XSS 不是“输入中出现尖括号”这么简单。问题通常出现在应用把不可信数据放进浏览器可解释的 HTML、属性、脚本或 URL 上下文，浏览器按该上下文解析后形成了攻击者可控的内容或行为。应沿数据流找到输入来源和最终输出位置，再按上下文选择安全 DOM API 或正确编码；过滤字符本身不能替代上下文处理。</p>
+          </details>
+          <details class="xss-thought-item">
+            <summary>2. 陌生代码中的数据流和危险 Sink 识别</summary>
+            <p>参考思路：先找 Source，例如查询参数、表单值或服务端数据；再顺着赋值、函数调用和格式转换追踪 Track，记录每一步是否真正消除了相关上下文风险；最后找会解释数据的 Sink，例如 <code>innerHTML</code> 或 <code>insertAdjacentHTML()</code>。不要只凭变量名判断可信度，也不要把请求已提交当成 Sink 已执行的证据。</p>
+          </details>
+          <details class="xss-thought-item">
+            <summary>3. 修复原理与安全边界</summary>
+            <p>参考思路：纯文本需求用 <code>textContent</code>；HTML 属性、URL、脚本等上下文需要各自匹配的安全处理，优先避免把数据送入可执行上下文。CSP 可限制部分脚本执行路径，HttpOnly 可限制脚本读取 Cookie，sandbox 可限制嵌入内容权限；它们都不能代替正确输出处理。修复后还应通过漏洞版/安全版对照和目标浏览器观察验证实际结果。</p>
+          </details>
+        </section>
+      </section>
+
+      <section class="panel explanation-panel">
+        <div class="panel-title"><span class="step-number">05</span><div><h2>修复前后对比</h2><p>差异在于浏览器如何解释同一份输入。</p></div></div>
+        <div class="comparison xss-comparison">
+          <div class="compare-card compare-before"><div class="compare-label">修复前 <span>RISK</span></div><p>{{ lab_info.before }}</p></div>
+          <div class="compare-card compare-after"><div class="compare-label">修复后 <span>SAFE</span></div><p>{{ lab_info.after }}</p></div>
+        </div>
+      </section>
+
+      <section class="panel xss-source-panel">
+        <div class="panel-title"><span class="step-number">06</span><div><h2>实际源码片段</h2><p>以下片段从当前 Flask 路由、静态 JavaScript 和预览模板的固定位置读取。</p></div></div>
+        <div class="xss-source-list">
+          {% for section in source_sections %}
+          <details class="xss-source-card">
+            <summary><strong>{{ section.title }}</strong><span>{{ section.path }}{% if section.start_line is not none %} · 第 {{ section.start_line }}–{{ section.end_line }} 行{% else %} · 源码不可用{% endif %}</span></summary>
+            <p class="xss-source-explanation">{{ section.explanation }}</p>
+            {% if section.lines %}
+            <pre class="xss-source-code"><code>{% for line in section.lines %}<span class="xss-source-line"><span class="xss-source-line-number">{{ line.number }}</span><span class="xss-source-text">{% for token in line.tokens %}{% if token.css_class %}<span class="{{ token.css_class }}">{{ token.text }}</span>{% else %}{{ token.text }}{% endif %}{% endfor %}</span></span>{% endfor %}</code></pre>
+            {% endif %}
+          </details>
+          {% endfor %}
+        </div>
+      </section>
+    </div>
+
+    <aside class="lab-aside xss-aside">
+      <section class="side-card"><div class="side-heading"><span>◈</span><h3>漏洞原理</h3></div><p>{{ lab_info.principle }}</p></section>
+      <section class="side-card"><div class="side-heading"><span>⌕</span><h3>检测方法</h3></div><p>{{ lab_info.detection }}</p></section>
+      <section class="side-card fix-card"><div class="side-heading"><span>✓</span><h3>修复方案</h3></div><p>{{ lab_info.fix }}</p></section>
+      <div class="safety-note"><strong>实验范围</strong><p>预览仅在本地 sandbox iframe 中运行，不允许脚本取得同源权限或访问外部目标。</p></div>
+    </aside>
+  </div>
+</div>
+{% endblock %}

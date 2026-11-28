@@ -1,0 +1,155 @@
+<!doctype html>
+<html lang="zh-CN" data-mode="{{ mode }}">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width">
+  <script nonce="{{ nonce }}">
+    (() => {
+      let probeClicked = false;
+      let probeAttrViolationObserved = false;
+      let probeReady = true;
+      let unknownTimer;
+      let probeButton = null;
+      let probeStatus = null;
+
+      const getStatus = () => probeStatus;
+      const showUnknown = () => {
+        const status = getStatus();
+        if (!status || status.dataset.probeState === 'executed' || status.dataset.probeState === 'blocked') return;
+        status.dataset.probeState = 'unknown';
+        status.textContent = '无法确认：没有观察到执行标记或匹配的 script-src-attr 违规证据。';
+      };
+      const showBlocked = () => {
+        const status = getStatus();
+        if (!status || status.dataset.probeState === 'executed') return;
+        window.clearTimeout(unknownTimer);
+        status.dataset.probeState = 'blocked';
+        status.textContent = '已观察到 CSP 违规：安全版的 script-src-attr 限制了该内联事件处理器。';
+      };
+
+      try {
+        document.addEventListener('click', (event) => {
+          if (!event.isTrusted || !probeButton || event.target !== probeButton) return;
+
+          probeClicked = true;
+          const status = getStatus();
+          if (!status) {
+            probeReady = false;
+            return;
+          }
+          status.dataset.probeState = 'pending';
+          status.textContent = '已点击，正在等待事件执行或 CSP 违规证据…';
+          if (document.documentElement.dataset.mode === 'safe' && probeAttrViolationObserved) {
+            showBlocked();
+            return;
+          }
+          window.clearTimeout(unknownTimer);
+          unknownTimer = window.setTimeout(showUnknown, 1000);
+        }, true);
+
+        document.addEventListener('securitypolicyviolation', (event) => {
+          const directive = event.effectiveDirective || event.violatedDirective || '';
+          if (!event.isTrusted || directive !== 'script-src-attr' || document.documentElement.dataset.mode !== 'safe') return;
+
+          const target = event.target;
+          const isFixedProbe = target === probeButton || target === document || (
+            target && target.nodeType === 1 &&
+            target.matches('body > section.csp-probe > button[data-csp-probe]')
+          );
+          if (!isFixedProbe) return;
+
+          // CSP 违规可能在浏览器解析 onclick 属性时产生，早于用户点击。
+          // 事件目标可能是按钮，也可能是其 Document；安全页只有这个固定事件属性。
+          // 先缓存对应证据，只有点击后才向学习者显示“已阻止”。
+          probeAttrViolationObserved = true;
+          if (probeClicked) showBlocked();
+        }, true);
+      } catch (_error) {
+        probeReady = false;
+      }
+
+      document.addEventListener('DOMContentLoaded', () => {
+        const node = document.getElementById('output');
+        const probeSection = document.querySelector('body > section.csp-probe');
+        probeButton = probeSection ? probeSection.querySelector('button[data-csp-probe]') : null;
+        probeStatus = probeSection ? probeSection.querySelector('#csp-probe-result') : null;
+        if (!node || !probeButton || !probeStatus) {
+          probeReady = false;
+          if (probeStatus) {
+            probeStatus.dataset.probeState = 'unknown';
+            probeStatus.textContent = '无法确认：固定探针元素未能初始化。';
+          }
+          return;
+        }
+        const payload = node.dataset.payload;
+        {% if mode == 'vulnerable' %}
+        node.innerHTML=payload;
+        {% else %}
+        node.textContent=payload;
+        {% endif %}
+
+        if (!probeReady) {
+          const status = getStatus();
+          if (status) {
+            status.dataset.probeState = 'unknown';
+            status.textContent = '无法确认：当前浏览器未能初始化探针观察器。';
+          }
+        }
+      });
+    })();
+  </script>
+  <style nonce="{{ nonce }}">
+    body {
+      font: 16px/1.65 system-ui, sans-serif;
+      color: #18251f;
+      background: #f7faf7;
+      padding: 12px;
+      margin: 0;
+    }
+    .tag {
+      font-size: 13px;
+      color: #718078;
+      margin-bottom: 8px;
+    }
+    #output {
+      overflow-wrap: anywhere;
+      font-size: 16px;
+      line-height: 1.7;
+    }
+    .csp-probe {
+      display: grid;
+      justify-items: start;
+      gap: 6px;
+      margin-top: 18px;
+      padding-top: 12px;
+      border-top: 1px solid #dce5dc;
+    }
+    .csp-probe button {
+      padding: 6px 9px;
+      border: 1px solid #aebdb0;
+      border-radius: 4px;
+      background: #fff;
+      color: #34483b;
+      font: inherit;
+      cursor: pointer;
+    }
+    #csp-probe-result {
+      margin: 0;
+      color: #718078;
+      font-size: 13px;
+    }
+    #csp-probe-result[data-probe-state="executed"] { color: #28633d; font-weight: 700; }
+    #csp-probe-result[data-probe-state="blocked"] { color: #28633d; font-weight: 700; }
+    #csp-probe-result[data-probe-state="unknown"] { color: #805d1f; font-weight: 600; }
+  </style>
+</head>
+<body>
+  <div class="tag">{{ 'VULNERABLE SINK · SANDBOX' if mode == 'vulnerable' else 'SAFE TEXT OUTPUT' }}</div>
+  <div id="output" data-payload="{{ payload }}"></div>
+  <section class="csp-probe" aria-label="CSP 事件属性测试">
+    <div class="tag">固定 CSP 探针 · 不读取实验输入</div>
+    <button type="button" data-csp-probe onclick="this.nextElementSibling.dataset.probeState='executed';this.nextElementSibling.textContent='已观察到固定 onclick 处理器执行。'">检查事件属性</button>
+    <p id="csp-probe-result" role="status" data-probe-state="idle">尚未点击</p>
+  </section>
+</body>
+</html>

@@ -2,6 +2,10 @@ document.addEventListener('click', (event) => {
   const button = event.target.closest('.fill-value');
   if (!button) return;
   const input = document.querySelector(`[name="${CSS.escape(button.dataset.target)}"]`);
+  if (button.dataset.step) {
+    const stepInput = (input ? input.closest('form') : document)?.querySelector('input[name="step"]');
+    if (stepInput) stepInput.value = button.dataset.step;
+  }
   if (input) { input.value = button.dataset.value; input.focus(); }
 });
 
@@ -128,7 +132,7 @@ document.addEventListener('submit', (event) => {
 });
 
 document.addEventListener('click', (event) => {
-  const toggle = event.target.closest('[data-xss-audit-toggle]');
+  const toggle = event.target.closest('[data-xss-audit-toggle], [data-audit-toggle]');
   if (!toggle) return;
 
   const answerId = toggle.getAttribute('aria-controls');

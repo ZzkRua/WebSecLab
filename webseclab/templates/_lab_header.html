@@ -1,0 +1,9 @@
+<div class="breadcrumbs"><a href="{{ url_for('main.dashboard') }}">我的学习</a><span>/</span><span>{{ lab_title }}</span></div>
+<section class="lab-intro">
+  <div>
+    <div class="eyebrow">{{ lab_eyebrow }}</div>
+    <h1><span class="lab-icon">{{ lab_icon }}</span>{{ lab_title }} {% if completed %}<span class="completed-pill">已完成</span>{% endif %}</h1>
+    <p>{{ lab_summary }}</p>
+  </div>
+  <div class="lab-safety"><span>◉</span> {{ safety_title }}<br><small>{{ safety_desc }}</small></div>
+</section>

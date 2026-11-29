@@ -12,7 +12,7 @@ from unittest.mock import patch
 from click.testing import CliRunner
 from webseclab import create_app
 from webseclab.db import get_db, init_db
-from webseclab.labs import SQLI_QUIZ_BANKS, XSS_QUIZ_QUESTIONS, _xss_source_sections
+from webseclab.labs import SQLI_QUIZ_BANKS, SQLI_QUIZ_QUESTIONS, XSS_QUIZ_QUESTIONS, _xss_source_sections
 
 
 class XssPreviewHTMLParser(HTMLParser):
@@ -148,7 +148,8 @@ class WebSecLabTests(unittest.TestCase):
     def test_sql_dynamic_trace_shows_actual_apple_flow_and_bound_value(self):
         self.register_and_login()
         initial = self.client.get("/labs/sqli")
-        self.assertIn(b'value="Apple"', initial.data)
+        self.assertIn(b'data-value="Apple"', initial.data)
+        self.assertIn(b'name="query" maxlength="200" value=""', initial.data)
         self.assertIn(b"/static/sqli.css", initial.data)
 
         vulnerable = self.post_lab(
@@ -202,41 +203,53 @@ class WebSecLabTests(unittest.TestCase):
 
     def test_sql_challenge_generates_three_topic_questions_and_reviews_answers(self):
         self.register_and_login()
+        initial = self.client.get("/labs/sqli")
+        self.assertEqual(initial.status_code, 200)
+        self.assertIn("基础知识小测".encode(), initial.data)
+        self.assertEqual(len(SQLI_QUIZ_QUESTIONS), 5)
+        for question in SQLI_QUIZ_QUESTIONS:
+            self.assertIn(f'name="{question["id"]}"'.encode(), initial.data)
+
         challenge = self.post_lab(
             "sqli", action="experiment", step="challenge", mode="vulnerable",
             query="' OR 'x'='x' AND category='外设' --",
         )
         self.assertIn("挑战通过".encode(), challenge.data)
-        self.assertIn("自动生成的考核题".encode(), challenge.data)
-        with self.client.session_transaction() as session:
-            question_ids = session["sqli_quiz_ids"]
-        self.assertEqual(len(question_ids), 3)
-        self.assertEqual(len(set(question_ids)), 3)
 
-        question_bank = {question["id"]: question
-                         for group in SQLI_QUIZ_BANKS.values() for question in group}
-        topic_by_id = {question["id"]: topic for topic, group in SQLI_QUIZ_BANKS.items()
-                       for question in group}
-        self.assertEqual({topic_by_id[question_id] for question_id in question_ids},
-                         {"principle", "code", "fix"})
         answers = {"csrf_token": self.csrf(), "action": "quiz"}
-        for question_id in question_ids:
-            answers[question_id] = question_bank[question_id]["answer"]
+        for question in SQLI_QUIZ_QUESTIONS:
+            answers[question["id"]] = question["answer"]
         review = self.client.post("/labs/sqli", data=answers)
         self.assertIn("本次得分".encode(), review.data)
-        self.assertIn(b"3 / 3", review.data)
+        self.assertIn(b"5 / 5", review.data)
         self.assertIn("参考答案".encode(), review.data)
         self.assertIn("解析：".encode(), review.data)
         self.assertIn("已完成".encode(), self.client.get("/labs/sqli").data)
 
-    def test_sql_challenge_does_not_unlock_quiz_for_wrong_result_set(self):
+    def test_sql_challenge_rejects_wrong_result_set_and_quiz_validates_answers(self):
         self.register_and_login()
         response = self.post_lab(
             "sqli", action="experiment", step="challenge", mode="vulnerable", query="' OR 1=1 --"
         )
         self.assertIn("本次实际返回 4 条记录".encode(), response.data)
         self.assertIn("还没有通过挑战".encode(), response.data)
-        self.assertNotIn(b"challenge-unlocked", response.data)
+        self.assertNotIn("挑战通过".encode(), response.data)
+
+        missing = self.client.post("/labs/sqli", data={
+            "csrf_token": self.csrf(), "action": "quiz",
+        })
+        self.assertEqual(missing.status_code, 200)
+        self.assertIn("请为五道题各选择一个有效选项后再提交".encode(), missing.data)
+        self.assertNotIn("本次得分".encode(), missing.data)
+
+        invalid = self.client.post("/labs/sqli", data={
+            "csrf_token": self.csrf(), "action": "quiz",
+            **{question["id"]: question["answer"] for question in SQLI_QUIZ_QUESTIONS},
+            SQLI_QUIZ_QUESTIONS[0]["id"]: "invalid-option",
+        })
+        self.assertEqual(invalid.status_code, 200)
+        self.assertIn("请为五道题各选择一个有效选项后再提交".encode(), invalid.data)
+        self.assertNotIn("本次得分".encode(), invalid.data)
 
     def test_idor_access_control_and_completion(self):
         self.register_and_login()
@@ -330,13 +343,22 @@ class WebSecLabTests(unittest.TestCase):
         self.register_and_login()
         page = self.client.get("/labs/xss")
         self.assertEqual(page.status_code, 200)
-        self.assertIn("实验二：验证 CSP 对 HTML 事件处理器的限制".encode(), page.data)
-        self.assertIn("固定 onclick CSP 探针".encode(), page.data)
-        self.assertIn("图片 onerror 事件示例".encode(), page.data)
-        self.assertIn("元素是否创建、图片是否加载失败并触发 error、处理器是否执行".encode(), page.data)
-        self.assertIn("CSP 可以限制内联事件处理器，但不能替代安全 DOM API".encode(), page.data)
-        self.assertIn("数据流与源码：Source → Track → Sink".encode(), page.data)
-        self.assertNotIn("实验三：Source".encode(), page.data)
+        html = page.get_data(as_text=True)
+        for marker in (
+            "实验一 · HTML 解析与纯文本输出",
+            "固定 onclick CSP 探针",
+            "图片 onerror 事件示例",
+            'data-value="&lt;b&gt;browser-check&lt;/b&gt;"',
+            'data-value="hello"',
+            "onerror",
+            "元素是否创建、图片是否加载失败并触发 error、处理器是否执行",
+            "CSP 可以限制内联事件处理器，但不能替代安全 DOM API",
+            "数据流与源码：Source → Track → Sink",
+        ):
+            self.assertIn(marker, html)
+        self.assertLess(html.index("data-xss-form"), html.index("experiment-steps"))
+        self.assertLess(html.index("experiment-steps"), html.index("xss-preview-grid"))
+        self.assertNotIn("实验三：Source", html)
 
     def test_xss_quiz_waits_until_submission_then_scores_and_explains_each_choice(self):
         self.register_and_login()
@@ -441,7 +463,7 @@ class WebSecLabTests(unittest.TestCase):
 
         project_root = Path(__file__).resolve().parents[1]
         expected_paths = {
-            "Flask 预览路由": "webseclab/labs.py",
+            "Flask 预览路由": "webseclab/labs/xss.py",
             "浏览器双 POST 提交": "webseclab/static/app.js",
             "预览模板：数据传递与 DOM Sink": "webseclab/templates/xss_preview.html",
         }
@@ -733,6 +755,68 @@ class WebSecLabTests(unittest.TestCase):
         )
         self.assertEqual(safe_response.status_code, 302)
         self.assertEqual(safe_response.headers["Location"], "/labs/sqli")
+
+    def test_sqli_and_xss_share_unified_five_step_layout_and_audit_sections(self):
+        self.register_and_login()
+        sqli_page = self.client.get("/labs/sqli")
+        xss_page = self.client.get("/labs/xss")
+        for page in (sqli_page, xss_page):
+            self.assertEqual(page.status_code, 200)
+            self.assertIn(b"lab-unified", page.data)
+            for marker in (
+                "01", "02", "03", "04", "05", "独立验收区",
+                "A · 独立实战挑战", "B · 基础知识小测", "C · 陌生代码审计", "D · 开放式思考题",
+            ):
+                self.assertIn(marker.encode(), page.data)
+            self.assertEqual(page.data.count(b'<details class="xss-thought-item">'), 3)
+            self.assertEqual(page.data.count(b"sqli-guide-card"), 3)
+            for tag in ("目的", "操作", "观察"):
+                self.assertIn(f'"lab-guide-tag">{tag}<'.encode(), page.data)
+
+        self.assertEqual(sqli_page.data.count(b'<details class="sqli-code-card'), 5)
+        self.assertNotIn(b'class="sqli-code-card sqli-code-neutral" open', sqli_page.data)
+        self.assertNotIn(b'class="sqli-code-card sqli-code-vulnerable" open', sqli_page.data)
+        self.assertNotIn(b'class="sqli-code-card sqli-code-safe" open', sqli_page.data)
+        self.assertIn(b'data-audit-toggle aria-expanded="false" aria-controls="sqli-audit-answer"', sqli_page.data)
+        self.assertIn(b'<div class="xss-audit-answer" id="sqli-audit-answer" hidden>', sqli_page.data)
+        self.assertIn("反射型".encode(), xss_page.data)
+        self.assertIn("存储型".encode(), xss_page.data)
+        self.assertIn("DOM 型".encode(), xss_page.data)
+        self.assertNotIn(b"<textarea", xss_page.data)
+        self.assertNotIn(b"data-xss-challenge-submit", xss_page.data)
+
+    def test_xss_js_context_challenge_static_validation(self):
+        self.register_and_login()
+        for valid_payload in ('"; alert(1);//', '"+alert(1)+"'):
+            with self.subTest(valid_payload=valid_payload):
+                resp = self.client.post("/labs/xss", data={
+                    "csrf_token": self.csrf(),
+                    "action": "xss_challenge",
+                    "challenge_input": valid_payload,
+                })
+                self.assertEqual(resp.status_code, 200)
+                self.assertIn("挑战通过".encode(), resp.data)
+
+        for invalid_payload in ("alert(1)", '" alert(1)', '//"; alert(1)', '"; alert(1)'):
+            with self.subTest(invalid_payload=invalid_payload):
+                resp = self.client.post("/labs/xss", data={
+                    "csrf_token": self.csrf(),
+                    "action": "xss_challenge",
+                    "challenge_input": invalid_payload,
+                })
+                self.assertEqual(resp.status_code, 200)
+                self.assertIn("还没有通过挑战".encode(), resp.data)
+                self.assertNotIn("挑战通过".encode(), resp.data)
+
+        bad_csrf = self.client.post("/labs/xss", data={
+            "csrf_token": "invalid-token",
+            "action": "xss_challenge",
+            "challenge_input": '"; alert(1);//',
+        })
+        self.assertEqual(bad_csrf.status_code, 400)
+        with self.app.app_context():
+            count = get_db().execute("SELECT COUNT(*) FROM completions WHERE lab_slug='xss'").fetchone()[0]
+        self.assertEqual(count, 0, "JS 上下文静态挑战不应写入完成状态")
 
 
 if __name__ == "__main__":

@@ -205,3 +205,75 @@
 .xss-thought-item summary{padding:11px 13px;color:#405a46;font-size:14px;font-weight:650;cursor:pointer}
 .xss-thought-item p{margin:0;padding:0 13px 13px;font-size:13px;line-height:1.75}
 @media(max-width:760px){.xss-experiment-guide,.xss-learning-grid,.xss-learning-boundary,.xss-assessment-panel>section{margin-left:0}.xss-learning-grid{grid-template-columns:minmax(0,1fr)}.xss-audit-code{font-size:13px;line-height:1.7}.xss-audit-answer dl>div{grid-template-columns:1fr;gap:2px}}
+
+/* 统一实验页骨架（SQLi / XSS 共用 01–05 通栏节奏与卷子式验收区） */
+.lab-unified{width:min(1160px,100%);max-width:1160px;margin:0 auto;padding:0 24px 30px;font-size:16px;line-height:1.65}
+.lab-unified,.lab-unified *{min-width:0}
+.lab-unified .breadcrumbs,.lab-unified .lab-intro{margin-left:0;margin-right:0}
+.lab-unified .lab-intro{gap:24px}
+.lab-unified .lab-intro h1{font-size:clamp(28px,3.6vw,36px);line-height:1.22}
+.lab-unified .lab-intro>div:first-child>p{font-size:15px;line-height:1.75}
+.lab-unified .lab-safety{font-size:13px;line-height:1.75}
+.lab-unified .panel{margin:20px 0;padding:27px;border-radius:16px}
+.lab-unified .panel-title{align-items:flex-start;margin-bottom:20px}
+.lab-unified .panel-title h2{font-size:clamp(21px,2.6vw,25px);line-height:1.3;margin:0 0 5px}
+.lab-unified .panel-title p{font-size:14px;line-height:1.65;color:#718078}
+.lab-unified .step-number{flex:none;width:34px;height:34px;font-size:13px;font-weight:700}
+.lab-unified .xss-form .form-row,.lab-unified .xss-run-status,.lab-unified .xss-noscript,.lab-unified .xss-experiment-guide,.lab-unified .xss-preview-grid,.lab-unified .xss-learning-grid,.lab-unified .xss-learning-boundary,.lab-unified .xss-flow-legend,.lab-unified .xss-flow-note,.lab-unified .xss-flow-branch-label,.lab-unified .xss-flow-status,.lab-unified .xss-flow-payload,.lab-unified .xss-flow-shared,.lab-unified .xss-flow-branches,.lab-unified .xss-source-list,.lab-unified .xss-assessment-panel>section,.lab-unified .xss-comparison,.lab-unified .comparison{margin-left:0}
+.lab-unified .xss-form{padding-left:0}
+.lab-unified .xss-form label{max-width:none}
+.lab-unified .lab-subblock{margin-top:22px;padding-top:20px;border-top:1px solid #e3e9e2}
+.lab-unified .lab-subblock:first-of-type{margin-top:0;padding-top:0;border-top:0}
+.lab-unified .panel-title+.lab-subblock{margin-top:0;padding-top:0;border-top:0}
+.lab-unified .lab-subblock>h3{margin:0 0 8px;color:#284133;font-size:18px;display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.lab-unified .lab-sub-intro{margin:0 0 14px;color:#718078;font-size:14px;line-height:1.7}
+.lab-unified .lab-types-table{border:1px solid #e2e9e2;border-radius:10px;overflow:hidden;background:#fff}
+.lab-unified .lab-types-table table{font-size:14px}
+.lab-unified .lab-types-table th{background:#f3f7f2;color:#3b5244;font-weight:600;padding:11px 13px}
+.lab-unified .lab-types-table td{padding:11px 13px;color:#55655b;line-height:1.65;vertical-align:top}
+.lab-unified .lab-trace-placeholder{padding:16px 18px;border:1px dashed #c6d6c8;border-radius:10px;background:#f7faf6;color:#58685f;font-size:14px;line-height:1.7}
+.lab-unified .lab-challenge-card{padding:18px;border:1px solid #dce7dd;border-radius:12px;background:#f9fcf8}
+.lab-unified .lab-defense-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;margin-top:16px}
+.lab-unified .lab-defense-grid article{padding:17px;border:1px solid #e2e9e2;border-radius:12px;background:#fbfcfa}
+.lab-unified .lab-defense-grid h3{margin:0 0 8px;font-size:17px;color:#2e4437}
+.lab-unified .lab-defense-grid p{margin:0;color:#58685f;font-size:14px;line-height:1.7}
+.lab-unified .sqli-learning-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;margin-top:16px}
+.lab-unified .sqli-learning-grid article,.lab-unified .sqli-scope-note{padding:17px;border:1px solid #e2e9e2;border-radius:12px;background:#fbfcfa}
+.lab-unified .sqli-learning-grid h3{margin:0 0 8px;font-size:17px;color:#2e4437}
+.lab-unified .sqli-learning-grid p{margin:0;color:#58685f;font-size:14px;line-height:1.7}
+.lab-unified .sqli-scope-note{margin-top:16px;color:#52645a;background:#f3f7f1;font-size:14px;line-height:1.7}
+.lab-unified .quiz-form{margin-top:12px}
+.lab-unified .quiz-score{margin:10px 0 14px;padding:12px 15px;border:1px solid #d6e6d8;border-radius:8px;background:#f5faf5;color:#30583d;font-size:15px}
+.lab-unified .quiz-review{display:grid;gap:10px;margin-bottom:16px}
+.lab-unified .quiz-review-item{padding:13px 15px;border:1px solid #e0e8df;border-radius:8px;background:#fbfcfa;font-size:14px;line-height:1.7}
+.lab-unified .quiz-review-item h4{margin:0 0 6px;color:#34483b;font-size:15px}
+.lab-unified .quiz-review-item p{margin:4px 0;color:#536459}
+.lab-unified .quiz-review-item .explanation{color:#496c8a}
+.lab-unified .experiment-steps{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px;margin-top:18px}
+.lab-unified .sqli-guide-card.experiment-step{min-width:0;padding:18px;border:1px solid #e3e9e1;border-radius:13px;background:#fff;display:flex;flex-direction:column;justify-content:space-between;gap:14px}
+.lab-unified .sqli-guide-card .step-heading{display:flex;flex-direction:column;align-items:flex-start;gap:4px;margin-bottom:0}
+.lab-unified .sqli-guide-card .step-index{font-size:12px;font-weight:700;letter-spacing:.06em;color:#62856d}
+.lab-unified .sqli-guide-card h3{margin:0;font-size:16px;line-height:1.4;color:#273f31}
+.lab-unified .sqli-guide-card .lab-guide-list{list-style:none;margin:10px 0 0;padding:0;display:grid;gap:8px}
+.lab-unified .sqli-guide-card .lab-guide-list li{display:grid;grid-template-columns:auto 1fr;gap:8px;align-items:start;font-size:13.5px;line-height:1.6;color:#55655b}
+.lab-unified .sqli-guide-card .lab-guide-tag{display:inline-block;padding:1px 7px;border-radius:4px;background:#eef4ef;color:#355942;font-size:12px;font-weight:600;line-height:1.5;white-space:nowrap;margin-top:2px}
+.lab-unified .sqli-guide-card .payload-hint{padding-top:0}
+.lab-unified .sqli-fill-btn{display:inline-flex;align-items:center;gap:6px;flex-wrap:wrap;margin-left:0;padding:7px 11px;border:1px solid #d6e4d8;font-size:12px;line-height:1.4;text-align:left}
+.lab-unified .sqli-fill-btn:hover{background:#e3efe5;border-color:#a5c7ad}
+.lab-unified .xss-preview-grid{margin-top:18px}
+.lab-unified .xss-learning-boundary{margin-top:14px;font-size:13.5px;line-height:1.7}
+@media(max-width:900px){.lab-unified .experiment-steps,.lab-unified .sqli-learning-grid,.lab-unified .lab-defense-grid{grid-template-columns:1fr}}
+@media(max-width:760px){.lab-unified{padding:0 14px 24px}.lab-unified .panel{padding:19px 15px}}
+.lab-unified .sqli-form label{display:flex;flex-direction:column;gap:8px;color:#596b60;font-size:14px;font-weight:600;margin-bottom:14px;max-width:none}
+.lab-unified .sqli-form input:not([type=hidden]),.lab-unified .sqli-form select{width:100%;border:1px solid #dfe6dd;border-radius:5px;background:#fbfcfa;padding:12px 14px;color:#26392e;outline:0;font-size:15px;min-height:46px}
+.lab-unified .sqli-form .form-row{display:flex;align-items:end;gap:13px;margin-left:0}
+.lab-unified .sqli-form .form-row label{width:240px;margin:0}
+.lab-unified .sqli-form .form-row button{padding:13px 18px;font-size:14px}
+.lab-unified .challenge-prompt{margin:0 0 14px;padding:15px 17px;border:1px solid #dce7dd;border-left:3px solid #6e9b78;border-radius:8px;background:#f7faf6;color:#4f6156;font-size:14px;line-height:1.7}
+.lab-unified .challenge-prompt strong{color:#2f553c;font-size:15px}
+.lab-unified .challenge-prompt p{margin:6px 0 0}
+.lab-unified .challenge-form{padding-left:0;margin-bottom:4px}
+.lab-unified .challenge-feedback{margin-top:14px;padding:14px 16px;border-radius:8px;border:1px solid #dce7dd;background:#f5faf5;color:#345940;font-size:14px;line-height:1.7}
+.lab-unified .challenge-feedback.feedback-waiting{border-color:#efdcd5;background:#fff6f3;color:#8a4938}
+.lab-unified .challenge-feedback p{margin:6px 0 0}
+@media(max-width:760px){.lab-unified .sqli-form .form-row{align-items:stretch;flex-direction:column}.lab-unified .sqli-form .form-row label{width:100%}}

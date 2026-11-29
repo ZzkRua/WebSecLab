@@ -9,7 +9,7 @@
 Flask 应用工厂：会话认证、CSRF、安全响应头、角色检查
      ├── auth.py：注册、登录、退出、管理员页
      ├── main.py：首页、进度、报告导出
-     └── labs.py：五类本地实验与隔离 XSS 预览
+     └── labs/：按模块拆分的五类本地实验与隔离 XSS 预览
             │ 参数化 SQLite 查询（SQL 注入课程除外）
             ▼
 SQLite：users / products / completions
@@ -21,8 +21,8 @@ SQLite：users / products / completions
 - `webseclab/auth.py`：用户名校验、密码哈希与校验、登录保护和管理员角色装饰器。
 - `webseclab/db.py`、`schema.sql`：每请求 SQLite 连接、表初始化、初始化和管理员 CLI 命令。
 - `webseclab/main.py`：首页、当前用户进度、报告页面以及 JSON/CSV 导出。
-- `webseclab/labs.py`：实验路由与模拟数据。只有 SQL 注入实验的漏洞分支会拼接只读 SELECT；其他风险通过局部数据模拟。
-- `templates/`、`static/`：服务端渲染的中文模板、响应式样式和少量交互脚本。
+- `webseclab/labs/`：模块化实验包（含 `catalog.py`、`source_viewer.py`、`sqli.py`、`xss.py`、`idor.py`、`upload.py`、`ssrf.py`）。只有 SQL 注入实验的漏洞分支会拼接只读 SELECT；其他风险通过局部数据模拟。
+- `templates/`、`static/`：服务端渲染的中文模板（含共享实验头部 `_lab_header.html`）、响应式样式和少量交互脚本。
 - `tests/test_app.py`：注册、身份与角色权限、CSRF、五类实验、报告和安全头测试。
 
 ## 数据与权限
@@ -42,4 +42,4 @@ SQLite：users / products / completions
 
 ## 扩展方式
 
-新增实验时，在 `LABS` 添加教学信息，在 `lab()` 内使用新的固定本地模拟分支，并扩展 `lab.html` 表单。完成条件要明确且写入 `completions`。为新流程添加隔离边界说明和自动化测试。
+新增或升级实验时，在 `webseclab/labs/catalog.py` 维护教学元数据，在 `webseclab/labs/` 下新增或更新对应模块路由并沿用统一五段式模板（或暂时沿用 `lab.html`）。完成条件要明确且写入 `completions`。为新流程添加隔离边界说明和自动化测试。

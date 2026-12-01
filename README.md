@@ -5,7 +5,7 @@
 ![Python 3.10+](https://img.shields.io/badge/Python-3.10%2B-3776AB?logo=python&logoColor=white)
 ![Flask](https://img.shields.io/badge/Flask-3.x-267453)
 ![SQLite](https://img.shields.io/badge/Database-SQLite-003B57)
-![Tests: 32 passed](https://img.shields.io/badge/Tests-32%20passed-2ea44f)
+[![CI](https://github.com/ZzkRua/WebSecLab/actions/workflows/ci.yml/badge.svg)](https://github.com/ZzkRua/WebSecLab/actions/workflows/ci.yml)
 ![License: MIT](https://img.shields.io/badge/License-MIT-blue)
 
 > [!NOTE]
@@ -56,6 +56,12 @@
 **环境要求**：Python 3.10 或更高版本。
 
 - **Windows 一键启动（推荐）**：下载后直接双击根目录 `start.bat`（自动创建 `.venv`、安装缺失依赖并初始化数据库）。
+- **Docker 一键启动**（仅映射至本机回环 `127.0.0.1:5000`）：
+
+```bash
+docker compose up --build
+```
+
 - **命令行启动（Windows PowerShell）**：
 
 ```powershell
@@ -134,6 +140,8 @@ WebSecLab/
 ├── start.bat                     Windows 一键启动脚本
 ├── init_db.py                    数据库初始化脚本
 ├── requirements.txt              Python 依赖清单
+├── Dockerfile / docker-compose.yml   容器化一键启动配置
+├── .github/workflows/ci.yml      GitHub Actions 自动测试与镜像构建检查
 ├── webseclab/
 │   ├── __init__.py               应用工厂、登录态、CSRF 与安全响应头
 │   ├── auth.py                   注册、登录、退出与角色检查
@@ -159,8 +167,8 @@ WebSecLab/
 ## 迭代阶段
 
 - **阶段一 · 基础框架与五类实验基线**：搭建 Flask 应用工厂、账号认证、全站 POST CSRF / 安全响应头、五个可交互本地实验，以及 SQL 注入与 XSS 深度教学页。
-- **阶段二 · 模块化重构与五段式教学统一**：将后端实验拆分为模块化包 `webseclab/labs/`；统一 SQL 注入与 XSS 的五段式教学结构（统一输入台 + 目的/操作/观察指引卡 + 折叠源码 + 四部分独立验收区），补充三类 XSS 对比、JS 上下文静态挑战与对应自动化测试。
-- **后续计划**：依次将越权访问（IDOR）、文件上传、SSRF 升级为同款五段式深度模块，并配套本地安全基线辅助检测脚本。
+- **阶段二 · 模块化重构、五段式统一与工程收尾（v0.2 封板）**：将后端实验拆分为 `webseclab/labs/` 模块包；统一 SQLi 与 XSS 五段式教学结构（统一输入台 + 目的/操作/观察指引卡 + 折叠源码 + 四部分独立验收区），补充三类 XSS 对比与 JS 上下文静态挑战，并补齐 Docker 容器化运行配置与 GitHub Actions CI 自动验证。
+- **后续方向**：按需继续扩展其余基础模块深度内容，并与外部安全检测工具联动。
 
 ---
 

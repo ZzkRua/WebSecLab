@@ -1,4 +1,4 @@
-"""越权访问（IDOR）本地模拟实验模块（第 2 周将升级为真实 SQLite 权限矩阵）。"""
+"""越权访问（IDOR）本地模拟实验模块。"""
 from flask import g
 
 from .catalog import _mark_complete
